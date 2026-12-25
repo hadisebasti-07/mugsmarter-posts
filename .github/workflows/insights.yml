@@ -1,0 +1,24 @@
+name: Account insights (read-only, encrypted)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  insights:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull insights
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python3 insights.py
+      - name: Encrypt (this repo is public; only the owner's private key can read it)
+        run: openssl cms -encrypt -aes256 -binary -in insights.json -out insights.cms -outform DER insights_cert.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: insights-encrypted
+          path: insights.cms
+          retention-days: 3
